@@ -133,6 +133,12 @@ Upload `Unsat` findings directly into GitHub Security Alerts:
 
 ---
 
+## Contact & Security Disclosure
+
+For formal verification inquiries, ecosystem grant collaboration, or responsible security disclosure of issues found in `unsat-zk`, contact **[unsat.labs@proton.me](mailto:unsat.labs@proton.me)** or open an issue on [GitHub](https://github.com/unsat-labs/unsat-zk/issues).
+
+---
+
 ## License
 
 MIT License — see [LICENSE](LICENSE).

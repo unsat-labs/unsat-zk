@@ -5,7 +5,9 @@
 - **Companion EVM Formal Verification Portfolio:** [https://github.com/unsat-labs/evm-formal-verification-portfolio](https://github.com/unsat-labs/evm-formal-verification-portfolio)
 - **License:** MIT (100% Free & Open-Source Public Good)
 - **Target Grant Programs:** Ethereum Foundation Ecosystem Support Program (ESP), Privacy & Scaling Explorations (PSE), Scroll / Aztec / Polygon ZK Ecosystem Grants
+- **Requested Funding:** **$21,000 USD** across 3 outcome-gated milestones (**M1: $7,000** · **M2: $6,000** · **M3 Adoption Gate: $8,000 / 38.1%**)
 - **Current Release Status:** Working `v0.1.1` proof-of-work (pure-Python binary `.r1cs` v1 + `.sym` parser, multi-field Z3 prime-field prover across BN254 & Goldilocks, post-`--O1` comparator domain prover + `--O1` linear wire-elimination auto-fallback, `pragma custom_templates;` handling, SARIF 2.1.0 output, GitHub Actions CI, reproducible benchmark suite)
+- **Contact:** `unsat.labs@proton.me`
 
 ---
 
@@ -18,6 +20,15 @@ Existing open-source tooling leaves a critical gap for day-to-day ZK engineering
 1. **Syntactic linters cannot prove semantic soundness.** Bugs such as BN254 `Num2Bits(254)` field aliasing ($x \equiv x + p \pmod{p}$ with both $< 2^{254}$) or cross-component unguarded `LessThan(n)` wrap-around have no missing `<--` / `===` syntax errors — they are purely algebraic properties of the compiled R1CS constraint system over $\mathbb{F}_p$.
 2. **Compiler optimizations (`circom --O1` / `--O2`) erase sub-component wire labels.** Tools that rely naively on signal names like `lt.in[0]` break when Circom eliminates linear wires (`wire_id == -1` in `.sym`).
 3. **High friction prevents CI adoption.** Heavy academic verification stacks require custom toolchains, Node.js/Rust/Racket builds, or manual specification translation, preventing ZK developers from gating every pull request with automated formal checks and GitHub Code Scanning (SARIF 2.1.0).
+
+### Prior-Art Comparison
+
+| Capability | Syntactic Linters (`circomspect`) | Academic Uniqueness Solvers (`Picus` / `Ecne`) | `unsat-zk` (`v0.1.1`) |
+|---|---|---|---|
+| **Runtime & CI Footprint** | Rust CLI (source AST heuristics only; no SMT proof) | Heavy Racket / Rosette / Docker or custom SMT toolchain | Lightweight `pip install` pure-Python + `z3-solver` (zero Node.js) |
+| **Post-`--O1` Comparator Domain Proving** | Heuristic warning only (high FP/FN across components) | Uniqueness-only (misses deterministic `LessThan`/`GreaterThan` wrap-around) | Semantic R1CS-Z3 domain-overflow prover, even on deterministic `--O1` circuits (`0%` FP on guarded comparators) |
+| **Multi-Field & `--O1` Wire Handling** | Source-level only (no compiled `.r1cs` prime semantics) | Primarily BN254 R1CS; sensitive to `--O1` eliminated wires | Native **BN254 + 64-bit Goldilocks** support & automatic `--O1` wire-elimination fallback (`--O0` recompile / explicit inconclusive) |
+| **CI Alerts & Counterexample Verification** | Terminal / SARIF syntactic warnings (no witness) | Research logs (no native GitHub Code Scanning SARIF) | Native **GitHub Code Scanning SARIF 2.1.0** + independent pure-Python `mod p` verification on every counterexample |
 
 ---
 
@@ -55,25 +66,32 @@ Evaluated offline on real open-source Circom libraries (`lurk-lab/keccak-circom-
 
 ---
 
-## 3. Technical Roadmap & Milestones
+## 3. Technical Roadmap, Milestones & Budget ($21,000 Total)
 
-### Milestone 1 (Weeks 1–6): Modular R1CS Slicing & Multi-Frontend Bridge (Plonky / Noir ACIR)
+| Milestone | Timeline | Budget (USD) | Share of Grant | Primary Outcome |
+|---|---:|---:|---:|---|
+| **M1: Modular R1CS Slicing & Multi-Frontend Bridge** | Weeks 1–6 | **$7,000** | 33.3% | Scale verification to multi-gadget rollup circuits & add experimental Noir ACIR support |
+| **M2: Annotations, `unsat-action` CI & `snarkjs` Witness Exporter** | Weeks 7–10 | **$6,000** | 28.6% | Zero-config PR gating in GitHub Marketplace + verifiable `.wtns` / `input.json` counterexample exports |
+| **M3: Open Ecosystem Corpus, Opt-In Adoption & `v1.0.0` Release** | Weeks 11–16 | **$8,000** | **38.1%** | Public benchmark corpus (`>= 40` templates), maintainer-approved CI adoption & PyPI `v1.0.0` |
+| **Total** | **16 Weeks** | **$21,000** | **100.0%** | **Permanent MIT Public Good** |
+
+### Milestone 1 ($7,000 | Weeks 1–6): Modular R1CS Slicing & Multi-Frontend Bridge (Plonky / Noir ACIR)
 - **Deliverables:**
   1. **Component-Level Cone-of-Influence Slicing:** Decompose large R1CS circuits (`10,000+` constraints) into verifiable sub-graphs using `.sym` component hierarchies and assume-guarantee summaries (e.g., summarizing proven Poseidon/MiMC hash gadgets as uninterpreted deterministic functions while keeping range/comparator constraints exact).
   2. **Incremental & Parallel Z3 Portfolio:** Multi-worker Z3 verification with per-component caching and deterministic timeouts for CI scalability.
   3. **Noir ACIR / Plonkish Frontend Adapter (Experimental):** Map Noir ACIR arithmetic & range-check opcodes into the shared `CircuitIR` so Noir developers benefit from the same determinism and range-bound prover.
 - **Verification Criteria:** Sub-5-second verification on real-world Merkle inclusion & rollup state-transition circuits (`>= 5,000` constraints) with zero false positives on canonical reference implementations.
 
-### Milestone 2 (Weeks 7–10): Developer Ergonomics — `pragma unsat` Annotations & Official GitHub Action
+### Milestone 2 ($6,000 | Weeks 7–10): Developer Ergonomics — `pragma unsat` Annotations, Official GitHub Action & `snarkjs` Witness Exporter
 - **Deliverables:**
   1. **Lightweight Specification Annotations (`//@unsat-range`, `//@unsat-unique`, `//@unsat-assume`):** Allow Circom authors to declare intended input domain assumptions or custom output invariants right in comments without breaking `circom` compilation.
   2. **Turnkey GitHub Action (`unsat-labs/unsat-action`):** One-line marketplace workflow compiling Circom or ingesting prebuilt `.r1cs`/`.sym`, uploading SARIF 2.1.0 annotations to GitHub Security tab, and posting human-readable counterexample summaries on PRs.
-  3. **Counterexample Witness Export (`.wtns` / JSON):** Export verified counterexample pairs as ready-to-replay `snarkjs` input JSON files so developers can immediately reproduce vulnerabilities locally.
-- **Verification Criteria:** End-to-end PR workflow running in `< 60s` on standard `ubuntu-latest` GitHub runners with full SARIF 2.1.0 validation.
+  3. **Counterexample Witness Export (`.wtns` / `input.json`):** Export twin-witness under-constrained / field-aliasing counterexamples (where circuit inputs are identical) as iden3 binary **`.wtns` witness pairs (`witness_1.wtns`, `witness_2.wtns`)** directly verifiable via `snarkjs wtns check` alongside structured JSON witness diffs; for single-witness unbounded comparator wrap-around findings, export ready-to-replay **`input.json`** files so developers can reproduce vulnerabilities locally.
+- **Verification Criteria:** End-to-end PR workflow running in `< 60s` on standard `ubuntu-latest` GitHub runners with full SARIF 2.1.0 validation and automated round-trip `snarkjs wtns check` verification on exported `.wtns` pairs.
 
-### Milestone 3 (Weeks 11–16): Open Ecosystem Verification Corpus & Benchmark Registry
+### Milestone 3 ($8,000 / 38.1% | Weeks 11–16): Open Ecosystem Verification Corpus & Benchmark Registry
 - **Deliverables:**
-  1. **Public Verified Benchmark Corpus:** Curate and verify a reproducible suite covering top open-source ZK libraries (`circomlib`, MACI, Semaphore, Tornado-style mixers, ECDSA/EdDSA gadgets, zkEmail primitives) under `--O0`, `--O1`, and `--O2`.
+  1. **Public Verified Benchmark Corpus:** Curate and verify a reproducible suite covering top open-source ZK libraries (`circomlib`, MACI, Semaphore, Merkle commitment and privacy-pool circuits, ECDSA/EdDSA gadgets, zkEmail primitives) under `--O0`, `--O1`, and `--O2`.
   2. **Regression & Soundness Dashboard:** Publish reproducible timing, `UNSAT` coverage rates, and false-positive audits (strict `0%` false-positive bar on formally sound circuits).
   3. **PyPI Release (`unsat-zk v1.0.0`) & Security Auditor Documentation:** Full developer handbook, API reference, and video/written walkthroughs for ZK teams integrating formal verification into CI.
 - **Verification Criteria:** Public benchmark report verifying `>= 40` real-world open-source Circom templates with reproducible commands and `100%` passing CI across Python 3.10–3.13.
