@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unsat-zk"
+version = "0.1.1"
+description = "Z3 formal verification engine for Circom and R1CS zero-knowledge circuits (determinism, field aliasing, and comparator domain bounds)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Unsat Labs" },
+]
+keywords = [
+    "zero-knowledge",
+    "circom",
+    "r1cs",
+    "formal-verification",
+    "z3",
+    "smt",
+    "zk-snark",
+    "security",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security :: Cryptography",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = [
+    "z3-solver>=4.12.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+unsat = "unsat_zk.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/unsat-labs/unsat-zk"
+Repository = "https://github.com/unsat-labs/unsat-zk"
+Issues = "https://github.com/unsat-labs/unsat-zk/issues"
+Portfolio = "https://github.com/unsat-labs/evm-formal-verification-portfolio"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
